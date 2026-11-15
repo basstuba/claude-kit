@@ -1,0 +1,63 @@
+# claude-kit の設定ファイルの例。コピーして、プロジェクトに合わせて値を書き換える。
+#   cp kit.conf.example kit.conf   （kit.conf はプロジェクトごとに作る）
+# 形式は KEY=値。1行に1つ書く。コメントは行頭の # だけ（行の途中には書けない）。
+# 値に空白やカンマを含むときは、"..." か '...' で囲む。値に {{ は使えない。
+# template/ の中の {{KEY}} が、install.sh でここの値に置き換わる。足りない KEY があると install.sh がエラーで止まる。
+
+# Laravel アプリ本体のフォルダ（リポジトリ直下からの相対パス。.・/ で始まる・.. を含むパスは不可）
+# hook がこのフォルダの編集を見張る。CI の working-directory にもなる。
+APP_DIR=src
+
+# 保護するメインのブランチ。このブランチ上でのアプリの編集と、検証なしのマージを hook が止める。CI が走るブランチにもなる。
+BASE_BRANCH=main
+
+# compose.yaml の PHP のサービス名（docker compose exec で artisan・composer・pint などを実行する先）
+PHP_SERVICE=php
+
+# compose.yaml の Node のサービス名（npm run build・npm audit を実行する先）
+NODE_SERVICE=node
+
+# 開発中のアプリの URL。uat-tester が Playwright で開く。
+APP_URL=http://localhost
+
+# 開発用のメール受信（Mailpit）の URL。uat-tester がメールの内容を確認する。
+MAILPIT_URL=http://localhost:8025
+
+# テストのカバレッジの下限（%）。scripts/verify.sh と CI がこれ未満で失敗する。
+COVERAGE_MIN=80
+
+# ルート → コントローラー → アクションの対応表がある設計書のパス（リポジトリ直下からの相対パス）
+DESIGN_DOC=docs/basic-design.md
+
+# UAT（受け入れテスト）のシナリオの置き場所（リポジトリ直下からの相対パス）
+UAT_DIR=docs/uat
+
+# UAT のシナリオを分ける区分（カンマ区切り）。UAT_DIR の下に区分ごとのフォルダを作る。
+# 例：admin（管理者が使う画面）,user（お客さん・会員が使う画面）
+UAT_AREAS=admin,user
+
+# E2E 用の PHP のサービス名（compose.yaml。E2E 専用のDBにつながるアプリ）
+E2E_SERVICE=php-e2e
+
+# E2E 専用のDB名。e2e/run.sh は、E2E 用アプリの接続先がこの名前でなければ、DBを作り直さずに止まる。
+E2E_DB=app_e2e
+
+# --- 以下は、CI と E2E のファイルに固定で書かれがちな値を、設定に出したもの ---
+
+# E2E 用の Web サーバーのサービス名（compose.yaml）
+E2E_WEB_SERVICE=nginx-e2e
+
+# Playwright を動かすサービス名（compose.yaml）
+E2E_PLAYWRIGHT_SERVICE=playwright
+
+# E2E 用のサービスをまとめた compose のプロファイル名
+E2E_PROFILE=e2e
+
+# CI で使う PHP のバージョン
+PHP_VERSION=8.4
+
+# CI で入れる PHP の拡張（setup-php の extensions に渡す。カンマ区切り）
+PHP_EXTENSIONS="bcmath, gd, zip, pdo_sqlite"
+
+# CI で使う Node のバージョン
+NODE_VERSION=24.22.1

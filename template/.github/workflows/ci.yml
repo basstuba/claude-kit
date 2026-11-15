@@ -1,0 +1,71 @@
+# {{BASE_BRANCH}} への push のたびに、コードスタイル・静的解析・テスト・ビルド・依存の脆弱性を確認する。
+# E2E は Docker の構成や外部サービスのキーが要るため含めない（手元で ./e2e/run.sh を実行する）。
+name: CI
+
+on:
+  push:
+    branches: [{{BASE_BRANCH}}]
+
+defaults:
+  run:
+    working-directory: {{APP_DIR}}
+
+jobs:
+  php:
+    name: PHP（Pint・Larastan・テスト・composer audit）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '{{PHP_VERSION}}'
+          extensions: {{PHP_EXTENSIONS}}
+          coverage: pcov
+          # テストが増えるとカバレッジの集計で、既定の128MBでは足りなくなる
+          ini-values: memory_limit=512M
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('{{APP_DIR}}/composer.lock') }}
+
+      - run: composer install --no-interaction --no-progress --prefer-dist
+
+      # テストは phpunit.xml の設定で SQLite のメモリ上のDBを使う前提で、MySQL は用意しない（MySQL が要るプロジェクトは services: で足す）
+      - name: .env の用意
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: コードスタイル（Pint）
+        run: ./vendor/bin/pint --test
+
+      - name: 静的解析（Larastan）
+        run: ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+      - name: テストとカバレッジ（{{COVERAGE_MIN}}%未満で失敗）
+        run: php artisan test --coverage --min={{COVERAGE_MIN}}
+
+      - name: 依存の脆弱性（composer audit）
+        run: composer audit
+
+  frontend:
+    name: フロント（ビルド・npm audit）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '{{NODE_VERSION}}'
+          cache: npm
+          cache-dependency-path: {{APP_DIR}}/package-lock.json
+
+      - run: npm ci
+
+      - name: ビルド
+        run: npm run build
+
+      - name: 依存の脆弱性（npm audit）
+        run: npm audit
